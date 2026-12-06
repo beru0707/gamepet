@@ -111,6 +111,14 @@ Luồng: **bấm ⚔️ Vào trận → màn hình chờ nạp (map chiến đ�
 - **Kết thúc**: thắng khi hết đợt và hết quái, thua khi mọi pet gục. Pet gục bị gỡ khỏi map. Bảng tổng kết có thời gian, số quái hạ, sát thương từng pet.
 - **Không lưu trong trận**: `saveGame` bị chặn khi `BT.phase !== 'off'`; thoát trận khôi phục map và vị trí pet trước trận.
 
+### 3.4b Vai trò, skill, AI và boss (Giai đoạn 2)
+- **Vai trò** (`js/config/roles.js`): Tank · Chiến binh · Pháp sư · Sát thủ · Hỗ trợ, mỗi vai trò có bộ chỉ số gốc (HP, damage, tầm, nhịp đánh, tốc độ, giáp, chí mạng) và kiểu đòn thường (`strike` chém cận chiến tối đa N địch · `bolt` quả cầu tự đuổi). Mỗi pet khai 1 dòng trong `PET_PROFILE` (vai trò + id skill + ghi đè chỉ số). `PET_BATTLE` được dựng từ đó.
+- **Skill theo dữ liệu** (`SKILLS`, `EFFECTS` trong cùng file): `type` = aoe · strike · heal · buff; hiệu ứng slow · burn · taunt · guard. Logic dùng chung ở `battle/skills.js`, thêm skill = thêm 1 mục dữ liệu. Skill dùng hoạt ảnh đòn đánh sẵn có (chưa cần sprite riêng). Tự tung khi đủ điều kiện, hoặc bấm nút skill / phím `1` cho pet đang chọn.
+- **AI** (`battle/ai.js`): khoá mục tiêu tối thiểu 1,2 giây (chỉ đổi khi mục tiêu mới tốt hơn rõ rệt), ưu tiên mục tiêu theo vai trò, về vị trí đội hình khi hết địch, không đi xuyên vật cản (dùng `walkable`). Chế độ lệnh: ⚔️ Tấn công · 🛡️ Bảo vệ · 🎯 Tập trung (bấm vào địch trên map) · ✋ Giữ vị trí.
+- **Synergy** (`SYNERGIES`): kích hoạt theo thành phần vai trò của đội, hiện ở màn hình chọn pet và thanh trận.
+- **Quái mới** (`config/enemies.extra.js`, dùng lại sprite Zombie/Skeleton, chỉ đổi cỡ / màu / chỉ số): Runner (nhanh, mỏng máu), Brute (giáp + đập đất có vòng cảnh báo đỏ), Archer (bắn xa 600), **Vua Zombie** (boss 3 giai đoạn: đập đất, triệu hồi đệ, tăng tốc). Có phần thưởng: hồi 20% máu sau mỗi đợt, EXP thêm khi hạ boss (`LEVEL_CFG.expBoss`).
+- **Chưa kiểm thử trong trình duyệt**: logic đã chạy mô phỏng bằng Node (không có canvas / DOM), phần vẽ và thanh HUD cần chơi thử để chỉnh.
+
 ### 3.5 Nạp ảnh và hiệu năng
 - Ưu tiên `.webp` cạnh `.png` (`PREFER_WEBP`).
 - Nạp 3 tầng theo nhu cầu: `loadPetWalk` → `loadPetLook` (idle) → `loadPetSkills` (attack, skill, fireball, explosion).

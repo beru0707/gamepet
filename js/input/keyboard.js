@@ -29,8 +29,9 @@ window.addEventListener('keydown', e => {
     return;
   }
 
-  if (e.code === 'Digit1' || e.code === 'Numpad1') {   // skill 1 của pet đang chọn
+  if (e.code === 'Digit1' || e.code === 'Numpad1') {   // skill của pet đang chọn (trong trận: skill theo vai trò; ngoài trận: skill1 của sprite nếu có)
     const sp = PETS.find(p => p.selected);
+    if (sp && BT.phase === 'fight') { e.preventDefault(); btManualSkill(sp); return; }
     if (sp && sp.def.skill1AnimFrames) { e.preventDefault(); triggerAttack(sp, 'skill1'); }
     return;
   }

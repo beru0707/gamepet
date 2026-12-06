@@ -27,7 +27,7 @@ function btEnterScene(){
   if(VIEW.overview) setOverview(false);
   PETS.forEach(p => { p.map = null; p.selected = false; p.target = null; p.isAttacking = false; p.hasFired = false; p.bdead = false; });
   PROJECTILES.length = 0; EXPLOSIONS.length = 0;
-  BT.enemies = []; BT.shots = []; BT.fx = [];
+  BT.enemies = []; BT.shots = []; BT.fx = []; BT.bolts = []; BT.rings = [];
   setActiveMap(BT.map);
   BT.phase = 'pick';   // chọn pet trước (pick.js), xong mới sang 'prep'
   $b('bt-open').style.display = 'none';
@@ -41,12 +41,21 @@ async function btStart(){
   const go = $b('bt-go'); go.disabled = true; go.textContent = 'Đang tải…';
   await Promise.all(pets.map(btReady));
   go.textContent = 'Bắt đầu';
-  pets.forEach(p => { const s = btStat(p.def); p.bmax = p.bhp = s.hp; p.bdead = false; p.btNext = 0; p.btHit = false; p.btAimed = false; p.selected = false; p.target = null; });
+  // chỉ số trận = chỉ số theo cấp x synergy của đội hình
+  BT.syn = btSynergies(pets);
+  pets.forEach(p => {
+    const s = btStat(p.def);
+    BT.syn.forEach(y => { const m = y.mods; if(m.hpMul) s.hp = Math.round(s.hp * m.hpMul); if(m.dmgMul) s.dmg = Math.round(s.dmg * m.dmgMul); if(m.crit) s.crit += m.crit; if(m.def) s.def += m.def; });
+    p.bst = s; p.bmax = p.bhp = s.hp; p.bdead = false; p.btNext = 0; p.btHit = false; p.btAimed = false; p.selected = false; p.target = null;
+    p._bspd = s.spd; p.btHome = {x:p.x, y:p.y}; p.btTgt = null; p.btTgtT = 0; p.btCast = null; p.guardUntil = 0; p.skillReadyAt = BT.nowT + 2;   // skill sẵn sàng sau 2 giây
+  });
   BT.snapPlaced = pets.length; BT.stat = {}; pets.forEach(p => BT.stat[p.def.name] = {dmg:0});
   BT.kills = 0; BT.total = BATTLE_CFG.waves.reduce((a,w)=>a+w.count, 0);
+  BT.mode = 'attack'; BT.focus = null; BT.bossKilled = false; BT.bolts = []; BT.rings = [];
   BT.waveIdx = 0; BT.waveState = 'rest'; BT.restUntil = BT.nowT + 1.5; BT.spawned = 0; BT.elapsed = 0; BT.enemies = []; BT.shots = []; BT.fx = [];
   $b('bt-bar').style.display = 'none'; $b('bt-hud').style.display = 'block';
   BT.phase = 'fight';
+  btSkillBarBuild(pets);
   btBanner('Sẵn sàng!');
 }
 
@@ -60,7 +69,9 @@ function updateBattle(t, dt){
     if(ACTIVE_MAP !== BT.map) setActiveMap(BT.map);
   }
   if(BT.phase === 'fight') btFight(t, dt);
-  BT.fx.forEach(f => { f.life -= dt; f.y -= 40*dt; }); BT.fx = BT.fx.filter(f => f.life > 0);
+  { let n = 0; for(const f of BT.fx){ f.life -= dt; f.y -= 40*dt; if(f.life > 0) BT.fx[n++] = f; } BT.fx.length = n; }
+  btUpdateRings(dt);
+  if(BT.phase === 'fight') btSkillBarUpdate(t);
   btDraw(t);
 }
 function btFight(t, dt){
@@ -70,71 +81,34 @@ function btFight(t, dt){
   if(BT.waveIdx < W.length){
     const w = W[BT.waveIdx];
     if(BT.waveState === 'rest'){
-      if(t >= BT.restUntil){ BT.waveState = 'spawn'; BT.spawned = 0; BT.nextAt = t; btBanner('Đợt ' + (BT.waveIdx+1) + ' / ' + W.length); }
+      if(t >= BT.restUntil){ BT.waveState = 'spawn'; BT.spawned = 0; BT.nextAt = t; btBanner(w.name ? 'Đợt ' + (BT.waveIdx+1) + ' / ' + W.length + ' — ' + w.name : 'Đợt ' + (BT.waveIdx+1) + ' / ' + W.length); }
     } else if(BT.waveState === 'spawn'){
-      if(t >= BT.nextAt && BT.spawned < w.count){ btSpawnEnemy(w.type, 1 + BATTLE_CFG.hpGrow*BT.waveIdx); BT.spawned++; BT.nextAt = t + w.gap; }
+      if(t >= BT.nextAt && BT.spawned < w.count){ btSpawnEnemy(w.type, w.hpMul ?? (1 + BATTLE_CFG.hpGrow*BT.waveIdx)); BT.spawned++; BT.nextAt = t + w.gap; }
       if(BT.spawned >= w.count) BT.waveState = 'clear';
-    } else if(BT.waveState === 'clear' && alive === 0){ BT.waveIdx++; BT.waveState = 'rest'; BT.restUntil = t + BATTLE_CFG.waveRest; }
+    } else if(BT.waveState === 'clear' && alive === 0){ if(BT.waveIdx < W.length - 1 && btWaveReward()) btBanner('Hoàn thành đợt! Pet hồi 20% máu'); BT.waveIdx++; BT.waveState = 'rest'; BT.restUntil = t + BATTLE_CFG.waveRest; }
   }
-  // --- pet ---
-    for(const p of PETS){
-    if(p.map !== BT.map || p.bdead) continue;
-    const s = btStat(p.def);
-    // tự động đánh: pet KHÔNG được chọn tự tìm địch gần nhất, đi tới trong tầm rồi tung đòn (nghỉ giữa 2 đòn = cd)
-    if((p.selected || !BT.auto) && p._autoGo){ p.target = null; p._autoGo = false; }   // người chơi chọn pet / tắt tự động: bỏ đường đi tự động
-    if(BT.auto && !p.selected && !p.isAttacking && p.def.attackAnimFrames){
-      const near = btNearestEnemy(p.x, p.y, 1e9);
-      if(near){
-        const d = Math.hypot(near.x - p.x, near.y - p.y);
-        if(d <= s.range){
-          if(p._autoGo){ p.target = null; p._autoGo = false; }
-          if(t >= (p.btNext || 0)){ triggerAttack(p); p.btNext = t + s.cd; }
-        } else {   // còn xa: đi tới điểm cách địch ~70% tầm đánh
-          const k = (d - s.range*.7) / d;
-          p.target = {x:p.x + (near.x - p.x)*k, y:p.y + (near.y - p.y)*k}; p._autoGo = true; p.idleUntil = 0; p.nextTurn = 0;
-        }
-      } else if(p._autoGo){ p.target = null; p._autoGo = false; }
-    }
-    if(!p.manual && !p.isAttacking && !p.target) p.idleUntil = Math.max(p.idleUntil || 0, t + .3);   // đứng giữ chỗ
-    if(p.isAttacking){
-      if(!p.btAimed){   // vừa bắt đầu đòn do người chơi bấm: tự quay + ngắm vào địch gần nhất trong tầm
-        const kd = p.atkKind || 'attack', e = btNearestEnemy(p.x, p.y, (kd !== 'attack' && p.def[kd+'BallFrames']) ? (p.def[kd+'Reach'] ?? 650) : s.range);
-        if(e){ p.facingLeft = e.x < p.x; p.dir = dirOf(e.x - p.x, e.y - p.y); p.target = {x:e.x, y:e.y}; }
-        p.btAimed = true;
-      }
-      const kind = p.atkKind || 'attack';
-      if(kind !== 'attack' && p.def[kind+'BallFrames']){ /* skill có quả cầu: sát thương tính lúc nổ (battleOnBlast) */ }
-      else if(kind !== 'attack'){   // skill: sát thương lan quanh pet ở giữa hoạt ảnh (skill1Dmg = hệ số nhân, skill1Range = tầm; mặc định x2 sát thương, tầm x1.3)
-        if(!p.btHit && p.attackFrame >= Math.floor((p.def[kind+'AnimFrames'] || 10)*.5)){
-          p.btHit = true; const R = p.def[kind+'Range'] ?? s.range*1.3, D = s.dmg * (p.def[kind+'Dmg'] ?? 2);
-          BT.enemies.forEach(e => { if(!e.die && Math.hypot(e.x-p.x, e.y-p.y) <= R) btHurtEnemy(e, D, p); });
-        }
-      } else if(!p.def.fireball && !p.btHit && p.attackFrame >= Math.floor((p.def.attackAnimFrames || 10)*.5)){   // đòn cận chiến trúng ở giữa hoạt ảnh
-        p.btHit = true; BT.enemies.forEach(e => { if(!e.die && Math.hypot(e.x-p.x, e.y-p.y) <= s.range) btHurtEnemy(e, s.dmg, p); });
-      }
-      continue;
-    }
-    if(p.btAimed){ p.target = null; p.btAimed = false; }
-    p.btHit = false;
-  }
+  // --- pet (AI + đòn đánh: battle/ai.js) ---
+  for(const p of PETS) btPetTick(p, t, dt);
   // --- địch ---
   BT.enemies.forEach(e => btUpdateEnemy(e, t, dt));
   BT.enemies = BT.enemies.filter(e => !e.dead);
   btUpdateShots(t, dt);
+  btUpdateBolts(t, dt);
   // --- kết thúc ---
   const left = BT.total - BT.kills, myAlive = btPlaced().filter(p => !p.bdead).length;
-  $b('bt-hud').textContent = 'Đợt ' + Math.min(BT.waveIdx+1, W.length) + '/' + W.length + '  ·  Địch còn: ' + left + '  ·  Pet: ' + myAlive + '/' + BT.snapPlaced;
+  const hud = 'Đợt ' + Math.min(BT.waveIdx+1, W.length) + '/' + W.length + '  ·  Địch còn: ' + left + '  ·  Pet: ' + myAlive + '/' + BT.snapPlaced;
+  if(hud !== BT._hud){ BT._hud = hud; $b('bt-hud').textContent = hud; }
   if(myAlive === 0) btEnd(false);
   else if(BT.waveIdx >= W.length && BT.enemies.length === 0) btEnd(true);
 }
 
 // ============ TỔNG KẾT + VỀ PHÒNG CHỜ ============
 function btEnd(win){
-  BT.phase = 'result'; BT.shots = []; $b('bt-hud').style.display = 'none';
+  BT.phase = 'result'; BT.shots = []; BT.bolts = []; BT.rings = []; $b('bt-hud').style.display = 'none'; $b('bt-skills').style.display = 'none';
   const mm = Math.floor(BT.elapsed/60), ss = Math.floor(BT.elapsed%60);
   const used = PETS.filter(p => BT.stat[p.def.name] && p.bmax);
   // EXP: mọi pet tham chiến (kể cả pet đã ngã) nhận như nhau; thua thì nhân hệ số expLose
-  const expGain = Math.round((BT.kills * LEVEL_CFG.expKill + (win ? LEVEL_CFG.expWin : 0)) * (win ? 1 : LEVEL_CFG.expLose));
+  const expGain = Math.round((BT.kills * LEVEL_CFG.expKill + (win ? LEVEL_CFG.expWin : 0) + (BT.bossKilled ? LEVEL_CFG.expBoss : 0)) * (win ? 1 : LEVEL_CFG.expLose));
   const lvUp = {}; used.forEach(p => { lvUp[p.def.name] = petAddExp(p.def.name, expGain); });
   savePetLv();
   const rows = used.map(p => { const u = lvUp[p.def.name], up = u.to > u.from;
@@ -143,6 +117,7 @@ function btEnd(win){
     <div>⏱ Thời gian: <b>${mm}:${String(ss).padStart(2,'0')}</b></div>
     <div>👾 Hạ gục: <b>${BT.kills}/${BT.total}</b> địch</div>
     <div>🐾 Pet sống sót: <b>${used.filter(p=>!p.bdead).length}/${used.length}</b></div>
+    ${BT.bossKilled ? '<div>👑 Đã hạ <b>Vua Zombie</b> (+' + LEVEL_CFG.expBoss + ' EXP)</div>' : ''}
     <div>✨ Mỗi pet nhận: <b style="color:#ffd54a">+${expGain} EXP</b></div>
     <table><tr><th>Pet</th><th>Sát thương</th><th>Máu</th><th>Cấp</th></tr>${rows}</table>
     <button class="bt-btn" id="bt-back" style="background:linear-gradient(180deg,#6fd13e,#3d9a1e)">Về phòng chờ</button></div>`;
@@ -151,10 +126,10 @@ function btEnd(win){
 }
 function btExit(){
   if(BT.phase !== 'result' && BT.phase !== 'prep' && BT.phase !== 'pick') return;
-  BT.phase = 'leaving'; BT.chosen = null; $b('bt-pick').style.display = 'none'; $b('bt-sp').style.display = 'none'; BT.paused = false; $b('bt-res').style.display = 'none'; $b('bt-bar').style.display = 'none'; $b('bt-hud').style.display = 'none';
+  BT.phase = 'leaving'; BT.chosen = null; $b('bt-pick').style.display = 'none'; $b('bt-sp').style.display = 'none'; BT.paused = false; $b('bt-res').style.display = 'none'; $b('bt-bar').style.display = 'none'; $b('bt-hud').style.display = 'none'; $b('bt-skills').style.display = 'none';
   btFade(()=>{
-    BT.snap.forEach(s => { const p = s.p; Object.assign(p, {map:s.map, x:s.x, y:s.y, vx:0, vy:0, target:null, isAttacking:false, hasFired:false, attackTime:0, bdead:false, btAimed:false, selected:false, idleUntil:0, nextTurn:0}); if(p.tvx !== undefined){ p.tvx = 0; p.tvy = 0; } });
-    PROJECTILES.length = 0; EXPLOSIONS.length = 0; BT.enemies = []; BT.shots = []; BT.fx = [];
+    BT.snap.forEach(s => { const p = s.p; Object.assign(p, {map:s.map, x:s.x, y:s.y, vx:0, vy:0, target:null, isAttacking:false, hasFired:false, attackTime:0, bdead:false, btAimed:false, selected:false, idleUntil:0, nextTurn:0, bst:null, _bspd:1, btCast:null, btTgt:null, guardUntil:0, _autoGo:false}); if(p.tvx !== undefined){ p.tvx = 0; p.tvy = 0; } });
+    PROJECTILES.length = 0; EXPLOSIONS.length = 0; BT.enemies = []; BT.shots = []; BT.fx = []; BT.bolts = []; BT.rings = []; BT.focus = null;
     setActiveMap(BT.lobby);
     BT.phase = 'off'; $b('bt-open').style.display = '';
     try{ saveGame(); }catch(e){}

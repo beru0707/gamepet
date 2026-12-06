@@ -18,10 +18,12 @@ function btPickRender(){
   const g = $b('bt-grid'); g.innerHTML = '';
   PETS.forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'pk-card' + (BT.chosen.includes(p) ? ' on' : ''); c.dataset.i = i;
-    c.appendChild(thumbNode(p.def)); const b = document.createElement('b'); b.textContent = p.def.name; c.appendChild(b);
+    c.appendChild(thumbNode(p.def)); const b = document.createElement('b'); const R = petRole(p.def); b.textContent = (R ? R.icon + ' ' : '') + p.def.name; if(R) c.title = R.label + ' — ' + R.desc; c.appendChild(b);
     g.appendChild(c);
   });
   $b('pk-count').textContent = BT.chosen.length + '/' + max;
+  const syn = btSynergies(BT.chosen), box = $b('pk-syn');   // gợi ý synergy theo đội hình đang chọn
+  box.textContent = syn.length ? '✨ ' + syn.map(y => y.name + ' (' + y.desc.split(': ')[1] + ')').join('  ·  ') : 'Phối vai trò (Tank, Chiến binh, Pháp sư, Sát thủ, Hỗ trợ) để kích hoạt synergy';
 }
 $b('bt-grid').addEventListener('click', e => {
   const c = e.target.closest('.pk-card'); if(!c || BT.phase !== 'pick') return;

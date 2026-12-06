@@ -42,7 +42,8 @@ function petsView(){
     detail = `<div class="gprev"><span class="pth big"></span></div>
       <div class="gname">${esc(p.def.name.toUpperCase())} <span class="glvbig">Lv ${L.lv}</span></div>
       <div class="gexp" title="EXP nhận sau mỗi trận, đủ thì lên cấp"><i style="width:${need ? Math.min(100, L.exp / need * 100) : 100}%"></i><span>${need ? 'EXP ' + L.exp + ' / ' + need : 'CẤP TỐI ĐA'}</span></div>
-      <div class="gchips"><span class="gchip">❤️ HP ${bs.hp}</span><span class="gchip">⚔️ ATK ${bs.dmg}</span><span class="gchip">👟 Tốc độ ×${sp}</span></div>
+      ${(() => { const R = petRole(p.def), P = petProfile(p.def), K = P && SKILLS[P.skill]; return R ? `<div class="gdesc">${R.icon} <b>${esc(R.label)}</b> — ${esc(R.desc)}${K ? `<br>${K.icon} ${esc(K.name)}: ${esc(K.desc)}` : ''}</div>` : ''; })()}
+      <div class="gchips"><span class="gchip">❤️ HP ${bs.hp}</span><span class="gchip">⚔️ ATK ${bs.dmg}</span><span class="gchip">🛡 DEF ${bs.def}</span><span class="gchip">🎯 Tầm ${bs.range}</span><span class="gchip">💥 Crit ${Math.round(bs.crit*100)}%</span><span class="gchip">⏱ ${bs.cd}s/đòn</span><span class="gchip">👟 Tốc độ ×${sp}</span></div>
       <div class="gdesc">📍 ${place}</div>
       <div class="gact">${gBtn('red','recall','THU HỒI','',!p.map)}${here ? gBtn('green','select','CHỌN PET','Điều khiển') : gBtn('green','place','THẢ VÀO MAP', mapById(ACTIVE_MAP).name)}</div>`;
   }

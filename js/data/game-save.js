@@ -1,31 +1,71 @@
 /* ==================================================================
    DATA – LƯU GAME
-   Trạng thái game (xu, cấp, dữ liệu thú) + lưu / tải localStorage.
+   Trạng thái game (dữ liệu thú, cấp độ) + lưu / tải localStorage.
+   Bản lưu có số phiên bản (v). Đổi cấu trúc: tăng SAVE_VERSION và thêm 1 bước vào SAVE_MIGRATIONS.
+   Bản lưu cũ (không có v) được coi là phiên bản 1 và tự nâng cấp khi tải; khóa lưu vẫn là SAVE nên không mất dữ liệu.
    ================================================================== */
 
+const SAVE_VERSION = 2;
+
 // GAME STATE
-let state = { petsData:[], activeMap:null };
+let state = { v:SAVE_VERSION, petsData:[], activeMap:null };
 // Cấp độ + EXP của từng pet, tra theo tên: PET_LV['Chicken'] = {lv, exp}. Lưu cùng game; chưa có = cấp 1, 0 EXP.
 const PET_LV = {};
 function petLv(name){ return PET_LV[name] || (PET_LV[name] = {lv:1, exp:0}); }   // activeMap: map đang xem, mở lại game vào đúng map này
+
+// ---- Nâng cấp bản lưu: SAVE_MIGRATIONS[n] đổi bản lưu từ phiên bản n lên n+1 ----
+const SAVE_MIGRATIONS = {
+  1: s => {   // v1 (bản gốc, chưa có số phiên bản) -> v2: chuẩn hóa kiểu dữ liệu, thêm trường v
+    s.petsData = Array.isArray(s.petsData) ? s.petsData : [];
+    s.petLv = (s.petLv && typeof s.petLv === 'object') ? s.petLv : {};
+    return s;
+  },
+};
+function migrateSave(s){
+  let v = Number.isInteger(s.v) && s.v >= 1 ? s.v : 1;
+  if(v > SAVE_VERSION) return s;   // bản lưu từ phiên bản game mới hơn: không đụng vào, chỉ đọc phần hiểu được
+  while(v < SAVE_VERSION){ const step = SAVE_MIGRATIONS[v]; if(step) s = step(s); v++; }
+  s.v = SAVE_VERSION; return s;
+}
+
+// Ghi an toàn: không ném lỗi (đầy bộ nhớ / bị chặn localStorage), chỉ ghi khi nội dung thật sự đổi
+let _lastSaved = null, _saveWarned = false;
+function writeSave(obj){
+  let json; try { json = JSON.stringify(obj); } catch(e){ return false; }
+  if(json === _lastSaved) return true;
+  try { localStorage.setItem(SAVE, json); _lastSaved = json; return true; }
+  catch(e){ if(!_saveWarned){ _saveWarned = true; console.warn('[SAVE] không ghi được localStorage:', e); } return false; }
+}
+function readSave(){
+  try { return localStorage.getItem(SAVE); } catch(e){ return null; }
+}
+
 function saveGame(){
-  state.petsData = PETS.map(p=>({id:p.def.name, x:p.x, y:p.y, map:p.map}));
+  state.v = SAVE_VERSION;
+  state.petsData = PETS.map(p => ({id:p.def.name, x:Math.round(p.x), y:Math.round(p.y), map:p.map}));
   state.petLv = PET_LV;
-  localStorage.setItem(SAVE, JSON.stringify(state));
+  writeSave(state);
 }
 // Lưu riêng cấp độ (kể cả khi đang trong trận, lúc saveGame bị chặn) để không mất EXP nếu tải lại ở màn kết quả
 function savePetLv(){
-  try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); s.petLv = PET_LV; localStorage.setItem(SAVE, JSON.stringify(s)); } catch(e){}
+  let s = {}; try { s = JSON.parse(readSave() || '{}') || {}; } catch(e){ s = {}; }
+  s.v = SAVE_VERSION; s.petLv = PET_LV;
+  writeSave(s);
 }
 function loadGame(){
-  try {
-    const raw = localStorage.getItem(SAVE); if(!raw) return;
-    const s = JSON.parse(raw);
-    if(s.petsData) state.petsData = s.petsData;
-    if(s.activeMap) state.activeMap = s.activeMap;
-    if(s.petLv) Object.keys(s.petLv).forEach(k => { const v = s.petLv[k]; if(v && v.lv) PET_LV[k] = {lv:Math.max(1, v.lv|0), exp:Math.max(0, v.exp|0)}; });
-    _savedById = null;
-  } catch(e){}
+  const raw = readSave(); if(!raw) return;
+  let s;
+  try { s = JSON.parse(raw); if(!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('bản lưu không phải object'); }
+  catch(e){   // dữ liệu hỏng: giữ lại bản sao để người chơi / dev cứu được, rồi chơi tiếp bằng dữ liệu mặc định
+    console.warn('[SAVE] bản lưu hỏng, chuyển sang bản dự phòng:', e);
+    try { localStorage.setItem(SAVE + '_corrupt', raw); } catch(_){}
+    return;
+  }
+  s = migrateSave(s);
+  if(Array.isArray(s.petsData)) state.petsData = s.petsData.filter(x => x && typeof x === 'object');
+  if(typeof s.activeMap === 'string') state.activeMap = s.activeMap;
+  if(s.petLv && typeof s.petLv === 'object') Object.keys(s.petLv).forEach(k => { const v = s.petLv[k]; if(v && v.lv) PET_LV[k] = {lv:Math.min(LEVEL_CFG.max, Math.max(1, v.lv|0)), exp:Math.max(0, v.exp|0)}; });
+  _lastSaved = raw; _savedById = null;
 }
 // Map đã lưu để mở lại; nếu map đó không còn trong MAPS thì dùng map đầu tiên
 function savedActiveMap(){ return (state.activeMap && mapById(state.activeMap)) ? state.activeMap : MAPS[0].id; }
