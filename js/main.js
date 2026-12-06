@@ -4,9 +4,12 @@
    ================================================================== */
 
 // LOOP
+// Lưu định kỳ (saveGame tự bỏ qua nếu dữ liệu không đổi) và lưu ngay khi tab bị ẩn / đóng
 setInterval(()=>{
   saveGame();
 }, 5000);
+document.addEventListener('visibilitychange', () => { if(document.hidden) saveGame(); });
+window.addEventListener('pagehide', () => saveGame());
 
 let lastT=0;
 function frame(ts){
