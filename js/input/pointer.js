@@ -50,6 +50,7 @@ cv.addEventListener('pointerdown', e => {
     }
     return;
   }
+  if(typeof btClickEnemy === 'function' && btClickEnemy(pos)) return;   // đang đánh: bấm vào địch = cả đội tập trung đánh nó
   let hit=null;
   PETS.forEach(p=>{
     if(p.map!==ACTIVE_MAP) return;

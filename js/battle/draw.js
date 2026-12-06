@@ -33,10 +33,10 @@ function btBar(x, y, w, frac, kind){
 // Vẽ thân 1 con địch lên canvas game (gọi từ render/scene.js, xếp chung với pet theo trục y: ai thấp hơn trên màn hình thì nằm trên)
 // Chọn hoạt ảnh theo trạng thái: chết (dead | dead2) > attack / hurt > đi (idle | walk | run). idle / walk / run lặp lại, còn lại phát 1 lần.
 function btDrawEnemy(e, t){
-  const T = e.T, key = e.die ? e.dk : e.st === 'move' ? e.gait : e.st, A = T.anim[key] || T.anim.walk || T.anim.idle, fr = BT.frames[e.type] && BT.frames[e.type][A.sheet];
+  const T = e.T, key = e.die ? e.dk : e.st === 'move' ? e.gait : (e.st === 'cast' || e.st === 'recover') ? 'idle' : e.st, A = T.anim[key] || T.anim.walk || T.anim.idle, fr = BT.frames[e.type] && BT.frames[e.type][A.sheet];
   cx.save(); cx.globalAlpha = Math.min(1, e.born*2) * (e.die ? Math.min(1, e.die/.5) : 1);   // chết: nằm yên rồi mờ dần ở 0.5s cuối
   cx.translate(e.x, e.y); if((e.face < 0) !== !!T.spriteLeft) cx.scale(-1, 1);              // lật nếu hướng nhìn của ảnh gốc khác hướng cần quay
-  if(e.flash > 0) cx.filter = 'brightness(2.4)';
+  if(e.flash > 0) cx.filter = 'brightness(2.4)'; else if(T.filter) cx.filter = T.filter;
   if(fr && fr.length){
     const el = e.die ? e.dieMax - e.die : e.tm, i = Math.floor(el * A.fps), idx = A.loop ? i % A.n : Math.min(A.n - 1, i);
     const f = fr[Math.min(fr.length-1, idx)], hh = T.h * (A.scale ?? 1), ww = hh * f.width / f.height;
@@ -57,7 +57,32 @@ function btDraw(t){
   oc.setTransform(1,0,0,1,0,0); oc.clearRect(0,0,w,h); oc.setTransform(k,0,0,k,-CAM.x*k,-CAM.y*k);
   if(BT.phase !== 'fight' && BT.phase !== 'result') return;
   // thanh máu địch (thân địch vẽ trên canvas game, xem btDrawEnemy, để xếp lớp đúng với pet)
-  BT.enemies.forEach(e => { if(!e.die) btBar(e.x, e.y - e.T.bar, 90, e.hp/e.max, 'enemy'); });
+  // vòng cảnh báo đập đất (hình elip nền; đậm dần tới lúc đập) + dấu mục tiêu tập trung
+  BT.enemies.forEach(e => {
+    if(e.st === 'cast' && e.cast){
+      const S = e.cast, k = Math.min(1, e.tm / S.windup);
+      oc.save(); oc.beginPath(); oc.ellipse(S.x, S.y, S.r, S.r*.55, 0, 0, 7);
+      oc.fillStyle = 'rgba(255,60,40,' + (.12 + .3*k) + ')'; oc.fill();
+      oc.lineWidth = 4; oc.strokeStyle = 'rgba(255,' + Math.round(200 - 150*k) + ',60,' + (.6 + .4*Math.abs(Math.sin(e.tm*14))) + ')'; oc.stroke(); oc.restore();
+    }
+    if(BT.focus === e && !e.die){ oc.save(); oc.beginPath(); oc.ellipse(e.x, e.y, 46, 22, 0, 0, 7); oc.lineWidth = 3; oc.strokeStyle = '#ffd54a'; oc.setLineDash([8, 6]); oc.stroke(); oc.restore(); }
+  });
+  // vòng hiệu ứng của skill (mở rộng dần rồi tan)
+  BT.rings.forEach(r => {
+    const k = 1 - r.life / r.max; oc.save(); oc.globalAlpha = Math.max(0, 1 - k) * (r.fill ? .55 : .9);
+    oc.beginPath(); oc.ellipse(r.x, r.y, r.r * (.35 + .65*k), r.r * (.35 + .65*k) * .55, 0, 0, 7);
+    if(r.fill){ oc.fillStyle = r.col; oc.globalAlpha *= .45; oc.fill(); oc.globalAlpha = Math.max(0, 1 - k) * .9; }
+    oc.lineWidth = 4; oc.strokeStyle = r.col; oc.stroke(); oc.restore();
+  });
+  BT.enemies.forEach(e => {
+    if(e.die) return;
+    btBar(e.x, e.y - e.T.bar, e.T.barW || 90, e.hp/e.max, 'enemy');
+    if(e.T.boss){ oc.save(); oc.textAlign = 'center'; oc.font = '700 22px Fredoka, sans-serif'; oc.lineWidth = 4; oc.strokeStyle = 'rgba(0,0,0,.8)'; oc.fillStyle = '#ffd54a';
+      oc.strokeText('👑 ' + (e.T.name || 'Boss'), e.x, e.y - e.T.bar - 14); oc.fillText('👑 ' + (e.T.name || 'Boss'), e.x, e.y - e.T.bar - 14); oc.restore(); }
+    if(e.slowUntil > BT.nowT || e.burnUntil > BT.nowT || e.tauntUntil > BT.nowT){ oc.font = '16px sans-serif'; oc.textAlign = 'center'; oc.fillText((e.slowUntil > BT.nowT ? '❄️' : '') + (e.burnUntil > BT.nowT ? '🔥' : '') + (e.tauntUntil > BT.nowT ? '😡' : ''), e.x, e.y - e.T.bar + 26); }
+  });
+  // quả cầu của pháp sư / hỗ trợ
+  BT.bolts.forEach(b => { oc.save(); oc.shadowColor = b.col; oc.shadowBlur = 14; oc.fillStyle = b.col; oc.beginPath(); oc.arc(b.x, b.y, 11, 0, 7); oc.fill(); oc.fillStyle = '#fff'; oc.beginPath(); oc.arc(b.x, b.y, 5, 0, 7); oc.fill(); oc.restore(); });
   // đạn của quái bắn xa (Skeleton ném đá): xoay tròn khi bay
   BT.shots.forEach(s => {
     const img = BT.frames[s.type] && BT.frames[s.type][s.P.sheet], f = img && img[0], z = s.P.size;
@@ -70,6 +95,7 @@ function btDraw(t){
     if(p.map !== BT.map || p.bdead || !p.bmax) return;
     const by = p.y - (p.def.barDY ?? BATTLE_CFG.barDY) * (p.def.scale || 1);
     btBar(p.x, by, 84, p.bhp/p.bmax, 'pet');
+    if(p.guardUntil > BT.nowT){ oc.font = '16px sans-serif'; oc.textAlign = 'center'; oc.fillText('🛡️', p.x + 52, by + 10); }
   });
   // chữ bay
   oc.textAlign = 'center'; oc.font = '700 26px Fredoka, sans-serif'; oc.lineWidth = 5; oc.strokeStyle = 'rgba(0,0,0,.75)';
