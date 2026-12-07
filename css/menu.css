@@ -129,3 +129,10 @@ body.bt-on #res-bar{display:none}
 .gdesc{min-height:2.5em;font-size:.82em;line-height:1.4;padding:.35em .6em}
 .gact{margin-top:.35em;gap:.4em}
 .gcare{margin-top:.3em}
+
+/* điện thoại ngang (màn thấp): chi tiết pet/map cuộn được thay vì bị cắt chữ */
+@media (max-height:460px){
+  .gm-detail{overflow-y:auto}
+  .gm-detail>*{flex-shrink:0}
+  .gprev{height:4.6em}
+}
