@@ -44,7 +44,7 @@ function btPickGo(){
   BT.phase = 'prep';
   BT.chosen.forEach(p => { const sp = spawnPos(); btPlace(p, sp.x, sp.y); });   // thả pet đã chọn vào map, còn kéo chỉnh vị trí được
   $b('bt-bar').style.display = 'flex';
-  btRenderBar();
+  btRenderBar(true);
 }
 $b('pk-start').addEventListener('click', btPickGo);
 $b('pk-cancel').addEventListener('click', () => { if(BT.phase === 'pick') btExit(); });

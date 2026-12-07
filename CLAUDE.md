@@ -23,12 +23,14 @@
 - **P2 (c34158e, 86f267a, 79d6dbb):** vai trò pet, skill theo dữ liệu, AI chiến đấu, quái/boss mới, synergy, thanh skill gọn; sửa pet lúc ẩn lúc hiện (NaN `animPhase`).
 - **P3 (25c8ab0):** tài nguyên, tiến hóa 2 giai đoạn + nhánh, cho ăn, nhiệm vụ ngày/khu vực, 11 thành tựu, quà đăng nhập 7 ngày, mở khóa map + khám phá %, bản lưu v3. Đã push.
 
+- **P4 (đang làm):** đổi toàn bộ PNG -> WebP bằng `tools/to-webp.py` (54MB -> 12MB; tải trang ~11MB, 0 lỗi 404; PNG gốc giữ làm dự phòng, `tryImg` thử .webp trước rồi lùi về .png). Màn chuẩn bị trận chỉ dựng lại DOM khi trạng thái đổi (trước đây mỗi 0,6s); interval nút ⚙️ chỉ ghi DOM khi đổi. Đã chạy một trận đầy đủ (Playwright, địch bị ép chết cho nhanh): màn thưởng + cộng xu đúng.
+
 ## Chưa test / còn hở (P3)
-- Chưa chơi hết một trận thật để xem màn thưởng + ghi điểm nhiệm vụ.
+- Trận đầy đủ đã chạy tới màn thưởng (địch bị ép chết); chưa kiểm tra điểm nhiệm vụ sau trận bằng tay.
 - Chưa test riêng: đổi ngày, chuỗi đăng nhập, migration v2→v3 với bản lưu thật, nhặt điểm thu thập trên map.
 - `nodeCollect` (js/map/nodes.js) dựng chữ bằng chuỗi replace/split/join rối, nên đơn giản hóa.
 - Chưa xem ảnh chụp cỡ điện thoại; `CAU-TRUC.md` chưa cập nhật (README đã có mục P3).
 
 ## Việc tiếp theo
 1. Test nốt các mục "chưa test" ở trên.
-2. **Giai đoạn 4:** làm đẹp HUD, tối ưu ảnh (WebP), hiệu năng, dọn các `setInterval` còn lại (`settings.js`, `prep.js`, và interval 500ms của `resBarRender`).
+2. **Giai đoạn 4 còn lại:** làm đẹp HUD/mobile (chưa xem cỡ điện thoại), đo FPS khi nhiều pet + địch, cân nhắc xóa PNG gốc khỏi bản deploy (còn làm dự phòng), interval 250ms của `mobile/layout.js` và 500ms của `resBarRender`.

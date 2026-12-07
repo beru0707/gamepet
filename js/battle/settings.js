@@ -27,5 +27,6 @@ $b('sp-exit').addEventListener('click', () => {
   BT.phase = 'result'; btExit();   // bỏ trận: về phòng chờ, không có thưởng
 });
 // hiện nút ⚙️ chỉ khi đang đánh
-setInterval(() => { $b('bt-set').style.display = BT.phase === 'fight' ? 'flex' : 'none'; if(BT.phase !== 'fight' && BT.paused) btSetOpen(false); }, 150);
+let _setShown = null;   // chỉ chạm DOM khi trạng thái đổi
+setInterval(() => { const on = BT.phase === 'fight'; if(on !== _setShown){ _setShown = on; $b('bt-set').style.display = on ? 'flex' : 'none'; } if(!on && BT.paused) btSetOpen(false); }, 250);
 btSetSync();

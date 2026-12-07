@@ -21,10 +21,13 @@ function btPreload(onStep){
 function btPlace(p, x, y){
   if(BT.phase !== 'prep') return;
   if(!p.map && btPlaced().length >= BATTLE_CFG.maxPets){ toast('Tối đa ' + BATTLE_CFG.maxPets + ' pet'); return; }
-  placePetAt(p, x, y, BT.map); btReady(p).then(btRenderBar); btRenderBar();
+  placePetAt(p, x, y, BT.map); btReady(p).then(() => btRenderBar(true)); btRenderBar(true);
 }
-function btRenderBar(){
+let _barSig = '';   // chữ ký trạng thái đã vẽ: không đổi thì khỏi dựng lại DOM (tránh chớp + tốn CPU)
+function btRenderBar(force){
   if(BT.phase !== 'prep' || BT.drag) return;
+  const sig = BT.map + '|' + (BT.chosen ? BT.chosen.map(p => p.def.name).join() : '') + '|' + PETS.map(p => (p.map === BT.map ? 1 : 0) + (p._rdy ? 'r' : 'w')).join('');
+  if(!force && sig === _barSig) return; _barSig = sig;
   const list = $b('bt-list'); list.innerHTML = '';
   PETS.forEach((p,i)=>{
     if(BT.chosen && !BT.chosen.includes(p)) return;   // chỉ hiện pet đã chọn ở màn hình chọn
@@ -57,8 +60,8 @@ function btDragEnd(e){
   const p = PETS[d.i];
   if(d.moved){
     if(e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY) === cv){ const pos = scaleXY(e); btPlace(p, pos.x, pos.y); }
-    btRenderBar(); return;
+    btRenderBar(true); return;
   }
-  if(p.map === BT.map){ p.map = null; btRenderBar(); }                       // bấm thẻ đã thả = thu hồi
+  if(p.map === BT.map){ p.map = null; btRenderBar(true); }                       // bấm thẻ đã thả = thu hồi
   else { const sp = spawnPos(); btPlace(p, sp.x, sp.y); }
 }
