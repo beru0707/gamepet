@@ -32,10 +32,11 @@ function stepGame(t, dt){
     updateProjectiles(dt);
   if (typeof updateBattle === 'function') 
       updateBattle(t, dt);
+  progTick(t, dt);   // điểm thu thập + khám phá (map/nodes.js), chỉ chạy ngoài trận
 }
 
 bootAssets().catch(e=>console.error('[boot]',e)).then(()=>{
-  loadGame(); initPets(); requestAnimationFrame(frame);
+  loadGame(); initPets(); progInit(); requestAnimationFrame(frame);
   window.GAME_RUNNING = true;   // từ đây loadSheet nhường luồng giữa các lần cắt để game không giật
   setTimeout(startBackgroundLoad, 1500);   // cho vài giây đầu chạy mượt rồi mới nạp ngầm phần còn lại
 });

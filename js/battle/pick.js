@@ -18,7 +18,7 @@ function btPickRender(){
   const g = $b('bt-grid'); g.innerHTML = '';
   PETS.forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'pk-card' + (BT.chosen.includes(p) ? ' on' : ''); c.dataset.i = i;
-    c.appendChild(thumbNode(p.def)); const b = document.createElement('b'); const R = petRole(p.def); b.textContent = (R ? R.icon + ' ' : '') + p.def.name; if(R) c.title = R.label + ' — ' + R.desc; c.appendChild(b);
+    c.appendChild(thumbNode(p.def)); const b = document.createElement('b'); const R = petRole(p.def); b.textContent = (R ? R.icon + ' ' : '') + p.def.name + evoStars(p.def); if(R) c.title = R.label + ' — ' + R.desc; c.appendChild(b);
     g.appendChild(c);
   });
   $b('pk-count').textContent = BT.chosen.length + '/' + max;

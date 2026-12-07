@@ -110,6 +110,8 @@ function btEnd(win){
   // EXP: mọi pet tham chiến (kể cả pet đã ngã) nhận như nhau; thua thì nhân hệ số expLose
   const expGain = Math.round((BT.kills * LEVEL_CFG.expKill + (win ? LEVEL_CFG.expWin : 0) + (BT.bossKilled ? LEVEL_CFG.expBoss : 0)) * (win ? 1 : LEVEL_CFG.expLose));
   const lvUp = {}; used.forEach(p => { lvUp[p.def.name] = petAddExp(p.def.name, expGain); });
+  const rw = btRewards(win, BT.kills, BT.bossKilled), bm = btMapId();   // phần thưởng + ghi nhận cho nhiệm vụ / thành tựu (progress.js)
+  resAdd(rw); track('kill', BT.kills, bm); if(win) track('win', 1, bm); if(BT.bossKilled) track('boss', 1, bm);
   savePetLv();
   const rows = used.map(p => { const u = lvUp[p.def.name], up = u.to > u.from;
     return `<tr><td>${esc(p.def.name)}</td><td>${Math.round(BT.stat[p.def.name].dmg)}</td><td>${p.bdead ? '✖' : Math.round(p.bhp) + '/' + p.bmax}</td><td>${up ? `<b style="color:#ffd54a">⬆ Lv ${u.from}→${u.to}</b>` : 'Lv ' + u.to}${u.need ? ` <small style="opacity:.75">${u.exp}/${u.need}</small>` : ' <small style="opacity:.75">MAX</small>'}</td></tr>`; }).join('');
@@ -118,6 +120,7 @@ function btEnd(win){
     <div>👾 Hạ gục: <b>${BT.kills}/${BT.total}</b> địch</div>
     <div>🐾 Pet sống sót: <b>${used.filter(p=>!p.bdead).length}/${used.length}</b></div>
     ${BT.bossKilled ? '<div>👑 Đã hạ <b>Vua Zombie</b> (+' + LEVEL_CFG.expBoss + ' EXP)</div>' : ''}
+    <div>🎁 Phần thưởng: <b style="color:#ffd54a">${resText(rw) || '—'}</b></div>
     <div>✨ Mỗi pet nhận: <b style="color:#ffd54a">+${expGain} EXP</b></div>
     <table><tr><th>Pet</th><th>Sát thương</th><th>Máu</th><th>Cấp</th></tr>${rows}</table>
     <button class="bt-btn" id="bt-back" style="background:linear-gradient(180deg,#6fd13e,#3d9a1e)">Về phòng chờ</button></div>`;

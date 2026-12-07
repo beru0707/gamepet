@@ -16,11 +16,11 @@ function btSkillBarBuild(pets){
   box.appendChild(modes);
   const row = document.createElement('div'); row.className = 'sk-pets';
   pets.forEach(p => {
-    const role = petRole(p.def), P = petProfile(p.def), sk = P && SKILLS[P.skill];
+    const role = petRole(p.def), sk = petSkill(p.def);
     const c = document.createElement('div'); c.className = 'sk-card'; c.dataset.i = PETS.indexOf(p);
     c.title = (role ? role.label + ' — ' + role.desc : p.def.name);
     c.appendChild(thumbNode(p.def));
-    const nm = document.createElement('b'); nm.textContent = (role ? role.icon + ' ' : '') + p.def.name; c.appendChild(nm);
+    const nm = document.createElement('b'); nm.textContent = (role ? role.icon + ' ' : '') + p.def.name + evoStars(p.def); c.appendChild(nm);
     const hp = document.createElement('div'); hp.className = 'sk-hp'; const hi = document.createElement('i'); hp.appendChild(hi); c.appendChild(hp);
     const btn = document.createElement('button'); btn.className = 'sk-btn'; btn.disabled = !sk;
     btn.title = sk ? sk.name + ' — ' + sk.desc : 'Không có skill';

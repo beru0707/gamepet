@@ -66,7 +66,7 @@ function btCast(p, s, sk, plan, t){
 // người chơi bấm phím 1 / nút skill: tung ngay nếu sẵn sàng (không cần đủ điều kiện tự động)
 function btManualSkill(p){
   if(BT.phase !== 'fight' || BT.paused || !p || p.bdead || p.map !== BT.map) return false;
-  const P = petProfile(p.def), sk = P && SKILLS[P.skill]; if(!sk) return false;
+  const sk = petSkill(p.def); if(!sk) return false;
   const t = BT.nowT, s = p.bst || btStat(p.def);
   if(t < (p.skillReadyAt || 0)){ toast(sk.name + ' đang hồi'); return false; }
   const plan = btSkillPlan(p, s, sk, t, true); if(!plan) return false;

@@ -41,7 +41,7 @@ function btPickTarget(p, s, t){
 // Quyết định hành động của 1 pet do AI điều khiển: skill > đòn thường > tiến tới > về chỗ
 function btPetThink(p, s, t){
   const e = btPickTarget(p, s, t);
-  const P = petProfile(p.def), sk = P && SKILLS[P.skill];
+  const sk = petSkill(p.def);
   if(sk && t >= (p.skillReadyAt || 0)){
     const plan = btSkillPlan(p, s, sk, t, false);
     if(plan && btCast(p, s, sk, plan, t)) return;

@@ -4,8 +4,8 @@
    bấm lại cùng nút / nút ĐÓNG / phím Esc / bấm nền tối để đóng. Nội dung vẽ ở body.js.
    ================================================================== */
 
-const MENU = { open:false, tab:'pets', fp:'all', fm:'all', pet:null, map:null };
-const GM_TITLES = { pets:'DANH SÁCH PET', maps:'DANH SÁCH MAP', settings:'CÀI ĐẶT' };
+const MENU = { open:false, tab:'pets', fp:'all', fm:'all', fq:'day', pet:null, map:null };
+const GM_TITLES = { pets:'DANH SÁCH PET', maps:'DANH SÁCH MAP', quests:'NHIỆM VỤ', settings:'CÀI ĐẶT' };
 const gmEl = document.getElementById('gm');
 
 // ảnh khung (đã gồm nút ✕) tải xong mới hiện menu

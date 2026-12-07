@@ -33,7 +33,7 @@ function initPets(){
     const saved = savedPet(def);
     // map của thú: dữ liệu cũ chưa có -> theo PETS_START_PLACED; null = đang nằm trong danh sách (chưa thả)
     let map = saved.map !== undefined ? saved.map : (PETS_START_PLACED ? MAPS[0].id : null);
-    if(map && !mapById(map)) map = MAPS[0].id;
+    if(map && (!mapById(map) || !mapUnlocked(map))) map = MAPS[0].id;
     const sp = (saved.x && saved.y) ? {x:saved.x, y:saved.y} : spawnPos();
     return {
       def, map, x:sp.x, y:sp.y, vx:0, vy:0, phase:Math.random()*7, nextTurn:0, idleUntil:0, facingLeft:false,

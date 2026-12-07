@@ -22,13 +22,14 @@ function drawScene(t){
   if(VIEW.overview) drawOverview(t); else drawMapScene(ACTIVE_MAP, t);
 }
 function drawOverview(t){
-  const n = MAPS.length, cols = n<=1 ? 1 : n<=4 ? 2 : 3, rows = Math.ceil(n/cols), gap = 28, pad = 28;
+  const LM = MAPS.filter(m => mapUnlocked(m.id));   // map chưa mở khóa không hiện ở toàn cảnh
+  const n = LM.length, cols = n<=1 ? 1 : n<=4 ? 2 : 3, rows = Math.ceil(n/cols), gap = 28, pad = 28;
   cx.fillStyle = '#10200a'; cx.fillRect(0,0,CW,CH);
   const aw = (CW - pad*2 - gap*(cols-1)) / cols, ah = (CH - pad*2 - gap*(rows-1)) / rows;
   const k = Math.min(aw/CW, ah/CH), tw = CW*k, th = CH*k;
   const gx = (CW - (tw*cols + gap*(cols-1))) / 2, gy = (CH - (th*rows + gap*(rows-1))) / 2;
   VIEW.tiles = [];
-  MAPS.forEach((m,i)=>{
+  LM.forEach((m,i)=>{
     const c = i % cols, r = (i/cols)|0, x = gx + c*(tw+gap), y = gy + r*(th+gap);
     cx.save(); cx.beginPath(); cx.rect(x,y,tw,th); cx.clip();
     cx.translate(x,y); cx.scale(k,k); drawMapScene(m.id,t);

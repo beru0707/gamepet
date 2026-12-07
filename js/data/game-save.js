@@ -5,7 +5,7 @@
    Bản lưu cũ (không có v) được coi là phiên bản 1 và tự nâng cấp khi tải; khóa lưu vẫn là SAVE nên không mất dữ liệu.
    ================================================================== */
 
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 // GAME STATE
 let state = { v:SAVE_VERSION, petsData:[], activeMap:null };
@@ -19,6 +19,12 @@ const SAVE_MIGRATIONS = {
     s.petsData = Array.isArray(s.petsData) ? s.petsData : [];
     s.petLv = (s.petLv && typeof s.petLv === 'object') ? s.petLv : {};
     return s;
+  },
+  2: s => {   // v2 -> v3: thêm s.prog (tài nguyên, tiến hóa, nhiệm vụ, map đã mở...). Người chơi cũ giữ nguyên quyền vào các map họ đang dùng (không bị khóa map đang có pet).
+    const P = (s.prog && typeof s.prog === 'object') ? s.prog : {}; P.maps = (P.maps && typeof P.maps === 'object') ? P.maps : {};
+    (s.petsData || []).forEach(x => { if(x && typeof x.map === 'string') P.maps[x.map] = true; });
+    if(typeof s.activeMap === 'string') P.maps[s.activeMap] = true;
+    s.prog = P; return s;
   },
 };
 function migrateSave(s){
@@ -49,7 +55,7 @@ function saveGame(){
 // Lưu riêng cấp độ (kể cả khi đang trong trận, lúc saveGame bị chặn) để không mất EXP nếu tải lại ở màn kết quả
 function savePetLv(){
   let s = {}; try { s = JSON.parse(readSave() || '{}') || {}; } catch(e){ s = {}; }
-  s.v = SAVE_VERSION; s.petLv = PET_LV;
+  s.v = SAVE_VERSION; s.petLv = PET_LV; s.prog = state.prog;
   writeSave(s);
 }
 function loadGame(){
@@ -65,10 +71,11 @@ function loadGame(){
   if(Array.isArray(s.petsData)) state.petsData = s.petsData.filter(x => x && typeof x === 'object');
   if(typeof s.activeMap === 'string') state.activeMap = s.activeMap;
   if(s.petLv && typeof s.petLv === 'object') Object.keys(s.petLv).forEach(k => { const v = s.petLv[k]; if(v && v.lv) PET_LV[k] = {lv:Math.min(LEVEL_CFG.max, Math.max(1, v.lv|0)), exp:Math.max(0, v.exp|0)}; });
+  if(typeof progNormalize === 'function') state.prog = progNormalize(s.prog);   // làm sạch dữ liệu tiến trình (thiếu / hỏng -> mặc định)
   _lastSaved = raw; _savedById = null;
 }
 // Map đã lưu để mở lại; nếu map đó không còn trong MAPS thì dùng map đầu tiên
-function savedActiveMap(){ return (state.activeMap && mapById(state.activeMap)) ? state.activeMap : MAPS[0].id; }
+function savedActiveMap(){ return (state.activeMap && mapById(state.activeMap) && mapUnlocked(state.activeMap)) ? state.activeMap : MAPS[0].id; }
 // Dữ liệu đã lưu của 1 thú, tra theo id (= tên). Bản lưu cũ chưa có id thì tra theo thứ tự cũ trong PET_DEF.
 let _savedById = null;
 function savedPet(def){
