@@ -6,6 +6,7 @@
    ================================================================== */
 
 const BT_MODES = [['attack','⚔️','Tấn công','Chủ động tiến tới địch'], ['protect','🛡️','Bảo vệ','Chỉ đánh địch gần vị trí đội hình'], ['focus','🎯','Tập trung','Cả đội dồn vào địch bạn bấm vào'], ['hold','✋','Giữ vị trí','Đứng yên, chỉ đánh địch trong tầm']];
+let BT_SK_MIN = false;   // thanh đang thu gọn (chỉ còn nút lệnh)
 let BT_SK = [];   // [{p, hp, btn, cd, last:{hp, cd, dead}}]
 
 function btSkillBarBuild(pets){
@@ -27,9 +28,12 @@ function btSkillBarBuild(pets){
     row.appendChild(c); BT_SK.push({p, hi, btn, cd:btn.querySelector('em'), card:c, last:{hp:-1, cd:-1, dead:null}});
   });
   box.appendChild(row);
-  const syn = document.createElement('div'); syn.className = 'sk-syn';
-  syn.textContent = BT.syn.length ? '✨ ' + BT.syn.map(s => s.name).join(' · ') : '';
-  syn.title = BT.syn.map(s => s.name + ': ' + s.desc).join('\n'); box.appendChild(syn);
+  const syn = document.createElement('div'); syn.className = 'sk-syn';   // huy hiệu synergy: tên đầy đủ ở tooltip
+  syn.textContent = BT.syn.length ? '✨ ' + BT.syn.length : '';
+  syn.title = BT.syn.map(s => s.name + ': ' + s.desc).join('\n');
+  modes.appendChild(syn);
+  const tg = document.createElement('button'); tg.className = 'sk-toggle'; tg.title = 'Thu gọn / mở rộng thanh đội hình'; modes.appendChild(tg);
+  box.classList.toggle('min', BT_SK_MIN); tg.textContent = BT_SK_MIN ? '▴' : '▾';
   box.style.display = 'flex'; btSkillBarSync();
 }
 function btSkillBarSync(){
@@ -47,6 +51,7 @@ function btSkillBarUpdate(t){
 }
 $b('bt-skills').addEventListener('click', e => {
   const m = e.target.closest('.sk-mode'); if(m){ btSetMode(m.dataset.m); return; }
+  const tg = e.target.closest('.sk-toggle'); if(tg){ BT_SK_MIN = !BT_SK_MIN; $b('bt-skills').classList.toggle('min', BT_SK_MIN); tg.textContent = BT_SK_MIN ? '▴' : '▾'; return; }
   const b = e.target.closest('.sk-btn'), c = e.target.closest('.sk-card'); if(!c) return;
   const p = PETS[+c.dataset.i]; if(!p || BT.phase !== 'fight') return;
   if(b){ btManualSkill(p); return; }
