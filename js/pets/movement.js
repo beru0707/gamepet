@@ -9,7 +9,10 @@ const dirOf = (vx, vy) => Math.abs(vx) >= Math.abs(vy) ? (vx < 0 ? 'left' : 'rig
 // ---- Thú đi bộ: mượt, chân khớp quãng đường ----
 function updateWalker(p, t, dt){
   const depth = pSize(p.y) / 100;                 // = 1 (cỡ cố định)
-  if(p.tvx===undefined){ p.tvx=0; p.tvy=0; p.animPhase=0; }
+  if(p.tvx===undefined){ p.tvx=0; p.tvy=0; }
+  // animPhase khởi tạo RIÊNG: pet được giao điểm đến ngay từ đầu (đi lang thang trên tilemap, tự động đánh) đã bị gán tvx ở updatePet trước khi vào đây,
+  // nên điều kiện tvx===undefined không chạy -> animPhase=undefined -> NaN mãi -> không có khung ảnh nào để vẽ (pet biến mất khi đi, hiện lại khi đứng).
+  if(!Number.isFinite(p.animPhase)) p.animPhase=0;
   const idle = t < p.idleUntil || (p.selected && !p.manual);   // pet đang chọn chỉ đi khi người chơi điều khiển, không tự đi
   if(!idle && t > p.nextTurn){
     if(Math.random() < .3){ p.idleUntil = t + 1.2 + Math.random()*2.4; p.tvx = 0; p.tvy = 0; }
