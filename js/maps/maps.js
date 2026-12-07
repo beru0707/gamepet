@@ -13,13 +13,14 @@ function setOverview(on){
     PETS.forEach(p => { p.selected = false; p.target = null; });
     for(const k in KEYS) KEYS[k] = false;
     toast('Chọn pet để điều khiển · bấm nhãn tên map để vào map');
-    MAPS.forEach(m => ensureMap(m.id));
+    MAPS.forEach(m => { if(mapUnlocked(m.id)) ensureMap(m.id); });
   }
 }
 const mapById = id => MAPS.find(m => m.id === id);
 
 function setActiveMap(id){
   if(!mapById(id) || id === ACTIVE_MAP) return;
+  if(!mapUnlocked(id)){ toast('🔒 Map chưa mở khóa'); return; }
   PETS.forEach(p => { p.selected = false; p.target = null; });
   for(const k in KEYS) KEYS[k] = false;
   ACTIVE_MAP = id; state.activeMap = id; saveGame();   // nhớ map đang xem

@@ -93,3 +93,39 @@
 
 /* ẢNH KÉO (dùng ở phần chuẩn bị trận) */
 .drag-ghost{position:fixed;width:72px;height:72px;object-fit:contain;pointer-events:none;opacity:.88;z-index:100;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+
+/* ---------- tiến trình: tài nguyên, nhiệm vụ, chăm sóc / tiến hóa, map khóa ---------- */
+#res-bar{position:fixed;top:10px;left:12px;z-index:44;display:flex;gap:10px;padding:5px 12px;border-radius:99px;background:rgba(20,28,16,.82);color:#fff;font:600 clamp(12px,2.2vh,16px) Fredoka,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
+#res-bar b{color:#ffd54a;font-weight:700}
+body.bt-on #res-bar{display:none}
+.tm-btn.dot{position:relative}
+.tm-btn.dot::after{content:'';position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
+.gcare{padding:.35em .6em;border-radius:.4em;border:.15em solid #2b160a;background:#3f2010;font-size:.82em;line-height:1.45}
+.gcare small{opacity:.9;font-size:.85em}
+.gact{flex-wrap:wrap}
+.gcard.locked{filter:grayscale(.85) brightness(.8)}
+.gm-qlist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.4em;padding-right:.2em}
+.qrow{display:flex;align-items:center;gap:.6em;padding:.4em .6em;border-radius:.4em;border:.15em solid #2b160a;background:#3f2010;font-size:.85em}
+.qrow.done{border-color:#ffd54a;background:#4d2a12}
+.qrow.claimed{opacity:.6}
+.qrow.lock{opacity:.5}
+.qi{font-size:1.6em;line-height:1}
+.qt{flex:1;min-width:0}
+.qt b{display:block;font-size:.95em;line-height:1.2}
+.qt small{font-size:.8em;opacity:.9}
+.qbar{height:.5em;margin:.25em 0;border-radius:99px;background:#2a160a;overflow:hidden}
+.qbar i{display:block;height:100%;background:linear-gradient(#7be04a,#3d9a1e)}
+.qok{font-size:.8em;color:#9be45a;font-weight:700;white-space:nowrap}
+.qdays{display:grid;grid-template-columns:repeat(7,1fr);gap:.3em;margin:.4em 0}
+.qd{display:flex;flex-direction:column;align-items:center;gap:.2em;padding:.4em .1em;border-radius:.4em;border:.15em solid #2b160a;background:#3f2010;font-size:.7em;text-align:center}
+.qd b{font-size:.95em}
+.qd span{font-size:.9em;line-height:1.3}
+.qd.past{opacity:.5}
+.qd.cur{border-color:#ffd54a;background:#6a3a14;box-shadow:0 0 0 .12em #ffd54a88}
+
+/* chi tiết gọn lại để đủ chỗ cho khối chăm sóc / tiến hóa */
+.gprev{height:6em;margin-bottom:.4em}
+.gchips{flex-wrap:wrap;gap:.25em;margin:.3em 0}
+.gdesc{min-height:2.5em;font-size:.82em;line-height:1.4;padding:.35em .6em}
+.gact{margin-top:.35em;gap:.4em}
+.gcare{margin-top:.3em}

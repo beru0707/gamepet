@@ -188,3 +188,10 @@ Luồng: **bấm ⚔️ Vào trận → màn hình chờ nạp (map chiến đ�
 - Âm thanh, rung màn hình khi trúng đòn, hiệu ứng khi quái chết.
 - Chuyển ảnh lên máy chủ / CDN và dùng một `ASSET_BASE` chung để đổi đường dẫn một chỗ.
 - Tách `config/pets.js` thành mỗi pet một file khi số pet lên hàng trăm.
+
+## Giai đoạn 3 – Tiến trình dài hạn
+- Tài nguyên 🪙 xu · 🍖 thức ăn · 💎 tinh thạch (`js/config/progress.js`, `js/data/progress.js`); thưởng sau trận, điểm thu thập trên map, quà đăng nhập 7 ngày.
+- Tiến hóa pet 2 giai đoạn (Lv 8 / Lv 16, giai đoạn 2 chọn nhánh), cho ăn nhận EXP (`js/pets/evolution.js`).
+- Nhiệm vụ hằng ngày (seed theo ngày), nhiệm vụ khu vực, 11 thành tựu; tab 📜 trong menu (`js/menu/progress-view.js`).
+- Mở khóa map theo điều kiện + chi phí; khám phá map theo % (`js/map/nodes.js`).
+- Bản lưu nâng lên v3 (`s.prog`), tự migrate từ v1/v2.

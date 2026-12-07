@@ -10,6 +10,8 @@ const BT = { phase:'off', map:null, lobby:null, snap:[], enemies:[], shots:[], f
 const btStat = def => {
   const s = Object.assign({}, PET_BATTLE_DEFAULT, PET_BATTLE[def.name] || {}), lv = petLv(def.name).lv - 1;
   s.hp = Math.round(s.hp * (1 + LEVEL_CFG.hpPerLv * lv)); s.dmg = Math.round(s.dmg * (1 + LEVEL_CFG.dmgPerLv * lv));
+  const m = evoMods(def);   // tiến hóa (pets/evolution.js): nhân / cộng lên chỉ số theo cấp
+  s.hp = Math.round(s.hp * m.hpMul); s.dmg = Math.round(s.dmg * m.dmgMul); s.def += m.def; s.crit += m.crit; s.range += m.range; s.spd = +(s.spd * m.spdMul).toFixed(2); s.cd = +(s.cd * m.cdMul).toFixed(2);
   return s;
 };
 // Cộng EXP, tự lên cấp. Trả về {from, to, gain, exp, need} để báo ở màn kết quả.

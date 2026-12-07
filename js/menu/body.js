@@ -31,7 +31,7 @@ function petsView(){
   const list = PETS.map((p,i) => ({p,i})).filter(({p}) => MENU.fp === 'all' || (MENU.fp === 'placed') === !!p.map);
   if(MENU.pet == null || !PETS[MENU.pet]) MENU.pet = list.length ? list[0].i : (PETS.length ? 0 : null);
   const placed = PETS.filter(p => p.map).length;
-  const cards = list.map(({p,i}) => `<div class="gcard ${p.map?'placed':''} ${MENU.pet===i?'sel':''}" data-pet="${i}"><div class="gth"><span class="pth"></span></div><b>${esc(p.def.name)}</b><small class="glv">Lv ${petLv(p.def.name).lv}</small></div>`).join('')
+  const cards = list.map(({p,i}) => `<div class="gcard ${p.map?'placed':''} ${MENU.pet===i?'sel':''}" data-pet="${i}"><div class="gth"><span class="pth"></span></div><b>${esc(p.def.name)}</b><small class="glv">Lv ${petLv(p.def.name).lv} ${evoStars(p.def)}</small></div>`).join('')
     || '<div class="gempty">Không có pet nào</div>';
   let detail = '<div class="gempty">Chưa có pet</div>';
   const p = PETS[MENU.pet];
@@ -39,12 +39,14 @@ function petsView(){
     const bs = btStat(p.def), L = petLv(p.def.name), need = L.lv >= LEVEL_CFG.max ? 0 : petExpNeed(L.lv), sp = +((p.def.speedMul || 1).toFixed(2));
     const here = p.map === ACTIVE_MAP && !VIEW.overview;
     const place = !p.map ? 'Đang ở trong kho' : p.map === ACTIVE_MAP ? 'Đang thả ở map này (' + esc(mapById(p.map).name) + ')' : 'Đang thả ở ' + esc(mapById(p.map).name);
+    const care = petCareHTML(p), R = petRole(p.def), K = petSkill(p.def);
     detail = `<div class="gprev"><span class="pth big"></span></div>
-      <div class="gname">${esc(p.def.name.toUpperCase())} <span class="glvbig">Lv ${L.lv}</span></div>
-      <div class="gexp" title="EXP nhận sau mỗi trận, đủ thì lên cấp"><i style="width:${need ? Math.min(100, L.exp / need * 100) : 100}%"></i><span>${need ? 'EXP ' + L.exp + ' / ' + need : 'CẤP TỐI ĐA'}</span></div>
-      ${(() => { const R = petRole(p.def), P = petProfile(p.def), K = P && SKILLS[P.skill]; return R ? `<div class="gdesc">${R.icon} <b>${esc(R.label)}</b> — ${esc(R.desc)}${K ? `<br>${K.icon} ${esc(K.name)}: ${esc(K.desc)}` : ''}</div>` : ''; })()}
+      <div class="gname">${esc(p.def.name.toUpperCase())} ${evoStars(p.def)} <span class="glvbig">Lv ${L.lv}</span></div>
+      <div class="gexp" title="EXP nhận sau mỗi trận hoặc khi cho ăn, đủ thì lên cấp"><i style="width:${need ? Math.min(100, L.exp / need * 100) : 100}%"></i><span>${need ? 'EXP ' + L.exp + ' / ' + need : 'CẤP TỐI ĐA'}</span></div>
+      <div class="gdesc">${R ? `${R.icon} <b>${esc(R.label)}</b> — ${esc(R.desc)}${K ? `<br>${K.icon} ${esc(K.name)}: ${esc(K.desc)} (hồi ${K.cooldown}s)` : ''}<br>` : ''}📍 ${place}</div>
       <div class="gchips"><span class="gchip">❤️ HP ${bs.hp}</span><span class="gchip">⚔️ ATK ${bs.dmg}</span><span class="gchip">🛡 DEF ${bs.def}</span><span class="gchip">🎯 Tầm ${bs.range}</span><span class="gchip">💥 Crit ${Math.round(bs.crit*100)}%</span><span class="gchip">⏱ ${bs.cd}s/đòn</span><span class="gchip">👟 Tốc độ ×${sp}</span></div>
-      <div class="gdesc">📍 ${place}</div>
+      ${care.info}
+      <div class="gact">${care.acts}</div>
       <div class="gact">${gBtn('red','recall','THU HỒI','',!p.map)}${here ? gBtn('green','select','CHỌN PET','Điều khiển') : gBtn('green','place','THẢ VÀO MAP', mapById(ACTIVE_MAP).name)}</div>`;
   }
   return `<div class="gm-panel gm-list">${gFilters([['all','TẤT CẢ'],['placed','ĐANG THẢ'],['stash','TRONG KHO']], MENU.fp, 'fp')}<div class="gm-grid">${cards}</div><div class="gm-foot">Đang thả: ${placed}/${PETS.length}</div></div><div class="gm-panel gm-detail">${detail}</div>`;
@@ -63,8 +65,8 @@ function mapsView(){
   const mosaic = `<div class="mosaic" style="grid-template-columns:repeat(${cols},1fr)">${MAPS.map(m => `<i style="background-image:url('${esc(bgSrc(m.id))}')"></i>`).join('')}</div>`;
   const cards = items.map(id => {
     if(id === ALL_MAPS) return `<div class="gcard ${MENU.map===ALL_MAPS?'sel':''} ${VIEW.overview?'placed':''}" data-map="${ALL_MAPS}"><span class="gbadge ${VIEW.overview?'ok':'off'}">${VIEW.overview?'ĐANG XEM':'TOÀN CẢNH'}</span><div class="gth gmap">${mosaic}</div><b>Xem toàn bộ</b><small>${PETS.filter(p=>p.map).length} pet</small></div>`;
-    const m = mapById(id), on = !VIEW.overview && id === ACTIVE_MAP;
-    return `<div class="gcard ${MENU.map===id?'sel':''} ${on?'placed':''}" data-map="${esc(id)}"><span class="gbadge ${on?'ok':'off'}">${on?'ĐANG XEM':'ĐÃ MỞ'}</span><div class="gth gmap"><i style="background-image:url('${esc(bgSrc(id))}')"></i></div><b>${esc(m.name)}</b><small>${cnt(id)} pet</small></div>`;
+    const m = mapById(id), on = !VIEW.overview && id === ACTIVE_MAP, lk = !mapUnlocked(id);
+    return `<div class="gcard ${MENU.map===id?'sel':''} ${on?'placed':''} ${lk?'locked':''}" data-map="${esc(id)}"><span class="gbadge ${on?'ok':'off'}">${lk?'🔒 KHÓA':on?'ĐANG XEM':'ĐÃ MỞ'}</span><div class="gth gmap"><i style="background-image:url('${esc(bgSrc(id))}')"></i></div><b>${esc(m.name)}</b><small>${lk?'Chưa mở':cnt(id)+' pet'}</small></div>`;
   }).join('') || '<div class="gempty">Không có map nào</div>';
 
   let detail;
@@ -73,27 +75,30 @@ function mapsView(){
       <div class="gdesc">🐾 Pet đang thả: ${PETS.filter(p=>p.map).length}<br>Xem mọi map cùng lúc, bấm nhãn tên map để vào map đó.</div>
       <div class="gact">${gBtn('green','overview', VIEW.overview ? 'ĐANG XEM' : 'XEM TOÀN CẢNH', '', VIEW.overview)}</div>`;
   } else {
-    const m = mapById(MENU.map), mine = PETS.filter(p => p.map === m.id), on = !VIEW.overview && m.id === ACTIVE_MAP;
+    const m = mapById(MENU.map), mine = PETS.filter(p => p.map === m.id), on = !VIEW.overview && m.id === ACTIVE_MAP, lk = !mapUnlocked(m.id);
     const isBattle = m.id === btMapId();
     const foes = [...new Set(BATTLE_CFG.waves.map(w => (ENEMY_TYPES[w.type] || {}).name || w.type))].join(', ');
-    detail = `<div class="gprev gmap"><i style="background-image:url('${esc(bgSrc(m.id))}')"></i></div><div class="gname">${esc(m.name.toUpperCase())}</div>
-      <div class="gdesc">🧭 Trạng thái: <b>${on ? 'Đang xem' : 'Sẵn sàng'}</b><br>🐾 Pet đang thả: <b>${mine.length}</b> <span class="gmini" data-mini="${esc(m.id)}"></span><br>👾 Quái vật: <b>${isBattle ? esc(foes) : 'Chưa có'}</b></div>
+    if(lk) detail = `<div class="gprev gmap"><i style="background-image:url('${esc(bgSrc(m.id))}')"></i></div><div class="gname">🔒 ${esc(m.name.toUpperCase())}</div>
+      <div class="gdesc">${mapLockHTML(m)}</div>
+      <div class="gact">${pbtn('green', 'unlockmap', 'MỞ KHÓA', resText(MAP_RULES[m.id].cost), !mapCanUnlock(m.id), `data-id="${esc(m.id)}"`)}</div>`;
+    else detail = `<div class="gprev gmap"><i style="background-image:url('${esc(bgSrc(m.id))}')"></i></div><div class="gname">${esc(m.name.toUpperCase())}</div>
+      <div class="gdesc">🧭 Trạng thái: <b>${on ? 'Đang xem' : 'Sẵn sàng'}</b><br>🐾 Pet đang thả: <b>${mine.length}</b> <span class="gmini" data-mini="${esc(m.id)}"></span><br>👾 Quái vật: <b>${isBattle ? esc(foes) : 'Chưa có'}</b>${mapProgHTML(m)}</div>
       <div class="gact">${isBattle ? gBtn('red','battle','VÀO TRẬN') : ''}${gBtn('green','viewmap','XEM MAP')}</div>`;
   }
-  return `<div class="gm-panel gm-list">${gFilters([['all','TẤT CẢ'],['pets','CÓ PET'],['empty','TRỐNG']], MENU.fm, 'fm')}<div class="gm-grid">${cards}</div><div class="gm-foot">Số map: ${MAPS.length}</div></div><div class="gm-panel gm-detail">${detail}</div>`;
+  return `<div class="gm-panel gm-list">${gFilters([['all','TẤT CẢ'],['pets','CÓ PET'],['empty','TRỐNG']], MENU.fm, 'fm')}<div class="gm-grid">${cards}</div><div class="gm-foot">Đã mở: ${MAPS.filter(m => mapUnlocked(m.id)).length}/${MAPS.length} map</div></div><div class="gm-panel gm-detail">${detail}</div>`;
 }
 
 // ---------------- CÀI ĐẶT ----------------
 function settingsView(){
   const canFS = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
   return `<div class="gm-panel gm-list gm-set"><div class="grow"><span>Toàn màn hình</span>${canFS ? gBtn('green sm','fs','BẬT / TẮT') : '<small>Thiết bị không hỗ trợ</small>'}</div></div>
-    <div class="gm-panel gm-detail"><div class="gname">ĐIỀU KHIỂN</div><div class="gdesc" style="margin-top:.6em">⌨️ WASD / mũi tên: đi · Enter: đánh · phím 1: skill 1 · Space: nhảy<br>🖱️ Bấm pet để chọn, bấm chỗ trống để pet đi tới đó.</div></div>`;
+    <div class="gm-panel gm-detail"><div class="gname">ĐIỀU KHIỂN</div><div class="gdesc" style="margin-top:.6em">⌨️ WASD / mũi tên: đi · Enter: đánh · phím 1: skill · Space: nhảy<br>🖱️ Bấm pet để chọn, bấm chỗ trống để pet đi tới đó.</div></div>`;
 }
 
 function renderMenu(){
   const b = document.getElementById('gm-body');
   b.className = 'gm-body';
-  b.innerHTML = MENU.tab === 'pets' ? petsView() : MENU.tab === 'maps' ? mapsView() : settingsView();
+  b.innerHTML = MENU.tab === 'pets' ? petsView() : MENU.tab === 'maps' ? mapsView() : MENU.tab === 'quests' ? questsView() : settingsView();
   if(MENU.tab === 'pets'){
     b.querySelectorAll('.gcard[data-pet]').forEach(c => { const p = PETS[+c.dataset.pet]; if(p) c.querySelector('.pth').replaceWith(thumbNode(p.def)); });
     const big = b.querySelector('.gprev .pth'); if(big && PETS[MENU.pet]) big.replaceWith(thumbNode(PETS[MENU.pet].def));

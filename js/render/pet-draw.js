@@ -99,7 +99,7 @@ function drawPet(p, t){
   else ratio = p.def.sw / p.def.sh;
 
   const rd = p.def.walker ? (v=>v) : Math.round;
-  const petScale = p.def.scale ?? 1.0;
+  const petScale = (p.def.scale ?? 1.0) * evoScaleMul(p.def);   // tiến hóa: to hơn một chút
   // Pet có animation thật thì dùng nhún nhẹ hơn (animation đã có chuyển động chân)
   const bobScale = p.def.walker ? 0 : (p.def.animFrames ? 0.4 : 1.0);
   const dh = sz * br * petScale;
@@ -128,6 +128,11 @@ function drawPet(p, t){
     if((!!p.facingLeft !== !!p.def.spriteLeft) && !p.def.dWalk){ cx.save(); cx.translate(rd(p.x-offL),rd(p.y+offT+actualBob)); cx.scale(-1,1); cx.drawImage(customImg,0,0,drawW,drawH); cx.restore(); }
     else cx.drawImage(customImg,rd(p.x+offL),rd(p.y+offT+actualBob),drawW,drawH);
   };
+  const EV = evoVisual(p.def);   // tiến hóa: quầng sáng dưới chân + đổi sắc nhẹ (ngoại hình tạm, chưa có sprite riêng)
+  if(EV){
+    cx.save(); cx.globalAlpha = .3 + .12 * Math.sin(t * 3 + p.x); cx.fillStyle = EV.aura; cx.beginPath(); cx.ellipse(rd(p.x), rd(p.y), drawW * .42, drawW * .42 * .3, 0, 0, 7); cx.fill(); cx.restore();
+    cx.filter = EV.filter;
+  }
   if(p.selected){   // vầng sáng ôm theo hình thú: viền trắng-vàng sát + 2 lớp quầng vàng, chồng nhiều lần cho đậm
     const k = cx.getTransform().a, pulse = 1 + .2*Math.sin(t*4);
     const L = [ ['rgba(255,252,200,1)', 3,  2],    // viền sát, gần như trắng
